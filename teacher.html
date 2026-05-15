@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ExamPlatform — Teacher</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#07090f;color:#eef0fb;min-height:100vh;}
@@ -40,6 +42,46 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .q-textarea:focus{border-color:#5b7fff;}
 .expl-inp{width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.1);color:#eef0fb;padding:8px 12px;border-radius:8px;font-family:inherit;font-size:12px;resize:vertical;min-height:40px;outline:none;}
 .expl-inp:focus{border-color:#5b7fff;}
+
+/* ── UPLOAD STYLES ── */
+.upload-zone{border:2px dashed rgba(120,150,255,.25);border-radius:12px;padding:2rem;text-align:center;cursor:pointer;transition:all .2s;background:#07090f;margin-bottom:1rem;}
+.upload-zone:hover,.upload-zone.drag{border-color:#5b7fff;background:rgba(91,127,255,.05);}
+.upload-zone input[type=file]{display:none;}
+.upload-icon{font-size:2.5rem;margin-bottom:.5rem;}
+.upload-zone h3{font-size:15px;font-weight:700;margin-bottom:.3rem;}
+.upload-zone p{font-size:12px;color:#6b7db3;}
+.parse-progress{display:none;background:#0d1120;border:1px solid rgba(120,150,255,.15);border-radius:10px;padding:1rem;margin-bottom:1rem;}
+.parse-progress p{font-size:13px;color:#6b7db3;margin-bottom:.5rem;}
+.parse-bar-track{height:6px;background:#07090f;border-radius:3px;overflow:hidden;}
+.parse-bar-fill{height:100%;background:linear-gradient(90deg,#5b7fff,#a78bfa);border-radius:3px;transition:width .3s;}
+.parse-result{display:none;background:#052e16;border:1px solid rgba(52,211,153,.25);border-radius:10px;padding:1rem;margin-bottom:1rem;}
+.parse-result h4{color:#34d399;font-size:13px;font-weight:700;margin-bottom:.5rem;}
+.parse-result p{font-size:12px;color:#6b7db3;line-height:1.6;}
+.answer-key-section{display:none;}
+.answer-key-section.show{display:block;}
+.ak-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:.75rem;}
+.ak-item{background:#07090f;border:1px solid rgba(120,150,255,.15);border-radius:7px;padding:6px;text-align:center;}
+.ak-item label{font-size:10px;color:#6b7db3;display:block;margin-bottom:3px;}
+.ak-item select{width:100%;background:#07090f;border:none;color:#eef0fb;font-size:12px;font-weight:700;outline:none;text-align:center;cursor:pointer;}
+.upload-tabs{display:flex;gap:4px;margin-bottom:1rem;}
+.upload-tab{flex:1;padding:9px;border-radius:7px;font-size:12px;font-weight:700;text-align:center;cursor:pointer;border:1px solid rgba(120,150,255,.18);background:#07090f;color:#6b7db3;}
+.upload-tab.on{background:#5b7fff;color:#fff;border-color:#5b7fff;}
+.manual-section{display:block;}
+.manual-section.hide{display:none;}
+.import-section{display:none;}
+.import-section.show{display:block;}
+
+.q-type-toggle{display:flex;gap:6px;margin-bottom:10px;}
+.type-btn{flex:1;padding:8px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(120,150,255,.18);background:#07090f;color:#6b7db3;text-align:center;}
+.type-btn.active{background:#5b7fff;color:#fff;border-color:#5b7fff;}
+.tita-section{display:none;}
+.tita-section.show{display:block;}
+.mcq-section{display:block;}
+.mcq-section.hide{display:none;}
+.tita-answer-inp{width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.15);color:#eef0fb;padding:10px 12px;border-radius:8px;font-family:inherit;font-size:15px;outline:none;margin-bottom:8px;}
+.tita-answer-inp:focus{border-color:#34d399;}
+.tita-hint{font-size:11px;color:#3a4a7a;margin-bottom:8px;}
+
 .success-box{background:#052e16;border:1px solid rgba(52,211,153,.3);border-radius:14px;padding:1.5rem;text-align:center;display:none;}
 .success-box h2{color:#34d399;font-size:1.1rem;margin-bottom:.5rem;}
 .link-box{background:#07090f;border:1px solid rgba(52,211,153,.2);border-radius:8px;padding:1rem;margin:1rem 0;font-family:monospace;font-size:13px;color:#34d399;word-break:break-all;cursor:pointer;text-align:left;}
@@ -93,8 +135,63 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   <!-- Questions -->
   <div class="card">
     <div class="section-title">❓ Questions</div>
-    <div id="qContainer"><p style="text-align:center;color:#3a4a7a;padding:1.5rem;font-size:14px;">No questions yet</p></div>
-    <button class="btn btn-secondary" style="margin-top:.5rem;" onclick="addQuestion()">+ Add Question</button>
+
+    <!-- Tab toggle -->
+    <div class="upload-tabs">
+      <div class="upload-tab on" id="tab-manual" onclick="switchInputTab('manual')">✏️ Add Manually</div>
+      <div class="upload-tab" id="tab-import" onclick="switchInputTab('import')">📄 Import from PDF / Word</div>
+    </div>
+
+    <!-- MANUAL -->
+    <div class="manual-section" id="manual-section">
+      <div id="qContainer"><p style="text-align:center;color:#3a4a7a;padding:1.5rem;font-size:14px;">No questions yet</p></div>
+      <button class="btn btn-secondary" style="margin-top:.5rem;" onclick="addQuestion()">+ Add Question</button>
+    </div>
+
+    <!-- IMPORT -->
+    <div class="import-section" id="import-section">
+
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+        ondragover="event.preventDefault();this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt" onchange="handleFileUpload(this.files[0])">
+        <div class="upload-icon">📄</div>
+        <h3>Drop your PDF or Word file here</h3>
+        <p>Supports .pdf · .docx · .txt &nbsp;·&nbsp; Click to browse</p>
+      </div>
+
+      <div style="background:#0d1120;border:1px solid rgba(120,150,255,.12);border-radius:10px;padding:1rem;margin-bottom:1rem;font-size:12px;color:#6b7db3;line-height:1.8;">
+        <strong style="color:#eef0fb;display:block;margin-bottom:.4rem;">Expected format in your document:</strong>
+        1. Question text here<br>
+        (a) Option A &nbsp;&nbsp; (b) Option B &nbsp;&nbsp; (c) Option C &nbsp;&nbsp; (d) Option D<br><br>
+        For TITA questions — use underline after question:<br>
+        2. Question text here ______________________<br><br>
+        Answer key table at the end:<br>
+        Q1 → b &nbsp;&nbsp; Q2 → 54 &nbsp;&nbsp; Q3 → a &nbsp; etc.
+      </div>
+
+      <div class="parse-progress" id="parseProgress">
+        <p id="parseProgressMsg">Reading file...</p>
+        <div class="parse-bar-track"><div class="parse-bar-fill" id="parseBarFill" style="width:10%"></div></div>
+      </div>
+
+      <div class="parse-result" id="parseResult">
+        <h4 id="parseResultTitle">✅ Questions imported!</h4>
+        <p id="parseResultMsg"></p>
+      </div>
+
+      <!-- Answer Key Entry -->
+      <div class="answer-key-section" id="answerKeySection">
+        <div class="section-title" style="margin-top:.5rem;">Answer Key</div>
+        <p style="font-size:12px;color:#6b7db3;margin-bottom:.75rem;line-height:1.6;">
+          For MCQ: select A / B / C / D &nbsp;·&nbsp; For TITA: type the integer answer in the box
+        </p>
+        <div id="akGrid"></div>
+        <button class="btn btn-secondary" style="margin-top:1rem;" onclick="applyAnswerKey()">✅ Apply Answer Key & Add to Test</button>
+      </div>
+
+    </div>
   </div>
 
   <!-- Publish -->
@@ -142,13 +239,678 @@ async function testConnection() {
 // ── Questions ──
 function addQuestion() {
   const id = Date.now();
-  questions.push({ id, text: '', opts: ['','','',''], correct: 0, explanation: '' });
+  questions.push({ id, text: '', opts: ['','','',''], correct: 0, explanation: '', tita: false, titaAnswer: '' });
   renderQuestions();
+
+// ── TAB SWITCH ──
+function switchInputTab(tab) {
+  document.getElementById('tab-manual').classList.toggle('on', tab === 'manual');
+  document.getElementById('tab-import').classList.toggle('on', tab === 'import');
+  document.getElementById('manual-section').classList.toggle('hide', tab !== 'manual');
+  document.getElementById('import-section').classList.toggle('show', tab === 'import');
+  document.getElementById('import-section').style.display = tab === 'import' ? 'block' : 'none';
+  document.getElementById('manual-section').style.display = tab === 'manual' ? 'block' : 'none';
+}
+
+// ── FILE UPLOAD ──
+let parsedQuestions = [];
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFileUpload(file);
+}
+
+async function handleFileUpload(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  showParseProgress('Reading file...');
+
+  try {
+    let text = '';
+    if (ext === 'pdf') {
+      text = await extractFromPDF(file);
+    } else if (ext === 'docx' || ext === 'doc') {
+      text = await extractFromDocx(file);
+    } else if (ext === 'txt') {
+      text = await file.text();
+    } else {
+      return showParseError('Unsupported file type. Please use PDF, DOCX or TXT.');
+    }
+
+    showParseProgress('Parsing questions...', 60);
+    await new Promise(r => setTimeout(r, 300));
+    parsedQuestions = parseQuestionText(text);
+    showParseProgress('Building answer key...', 90);
+    await new Promise(r => setTimeout(r, 200));
+    buildAnswerKeyUI(parsedQuestions);
+    showParseSuccess(parsedQuestions);
+  } catch(e) {
+    showParseError('Could not read file: ' + e.message);
+  }
+}
+
+// ── PDF EXTRACTION ──
+async function extractFromPDF(file) {
+  const pdfjsLib = window['pdfjs-dist/build/pdf'];
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    fullText += content.items.map(item => item.str).join(' ') + '\n';
+  }
+  return fullText;
+}
+
+// ── DOCX EXTRACTION ──
+async function extractFromDocx(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+
+// ── QUESTION PARSER ──
+function parseQuestionText(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const questions = [];
+  let current = null;
+  let optMap = { a: 0, b: 1, c: 2, d: 3 };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Detect question: starts with number + dot/bracket/closing paren
+    const qMatch = line.match(/^(\d+)[.)\]\s]\s*(.+)/);
+    if (qMatch) {
+      // Save previous
+      if (current) questions.push(current);
+
+      const qText = qMatch[2].trim();
+      // TITA detection: ends with underscores or has [TITA] or "integer" label
+      const isTita = /_{4,}/.test(qText) || /\[TITA\]/i.test(qText) || /integer type/i.test(qText);
+      const cleanText = qText.replace(/_{4,}/g, '').replace(/\[TITA\]/gi, '').replace(/integer type/gi, '').trim();
+
+      current = {
+        id: Date.now() + questions.length,
+        text: cleanText,
+        opts: ['', '', '', ''],
+        correct: 0,
+        explanation: '',
+        tita: isTita,
+        titaAnswer: '',
+        answerKey: null  // to be filled from answer key
+      };
+      continue;
+    }
+
+    if (!current) continue;
+
+    // Detect options: (a) text, a) text, a. text, A. text
+    const optMatch = line.match(/^[\(\[]?([a-dA-D])[.)\]\s]\s*(.+)/);
+    if (optMatch && !current.tita) {
+      const idx = optMap[optMatch[1].toLowerCase()];
+      if (idx !== undefined) {
+        current.opts[idx] = optMatch[2].trim();
+      }
+      continue;
+    }
+  }
+
+  if (current) questions.push(current);
+  return questions;
+}
+
+// ── ANSWER KEY UI ──
+function buildAnswerKeyUI(qs) {
+  const grid = document.getElementById('akGrid');
+  grid.innerHTML = '';
+
+  qs.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#07090f;border:1px solid rgba(120,150,255,.15);border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;';
+
+    if (q.tita) {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">Q${i+1} · TITA</div>
+        <input type="number" min="0" step="1" placeholder="Answer"
+          style="width:100%;background:#0d1120;border:1px solid rgba(52,211,153,.25);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;font-family:monospace;"
+          onchange="parsedQuestions[${i}].titaAnswer = this.value" />
+      `;
+    } else {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#6b7db3;font-weight:700;margin-bottom:4px;">Q${i+1} · MCQ</div>
+        <select style="width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.2);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;cursor:pointer;"
+          onchange="parsedQuestions[${i}].correct = parseInt(this.value)">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      `;
+    }
+
+    grid.appendChild(div);
+  });
+
+  document.getElementById('answerKeySection').classList.add('show');
+}
+
+// ── APPLY ANSWER KEY ──
+function applyAnswerKey() {
+  if (!parsedQuestions.length) return;
+
+  // Validate
+  for (let i = 0; i < parsedQuestions.length; i++) {
+    const q = parsedQuestions[i];
+    if (!q.text.trim()) continue;
+    if (q.tita && (q.titaAnswer === '' || q.titaAnswer === null || q.titaAnswer === undefined)) {
+      return alert(`Please enter the TITA answer for Q${i+1}`);
+    }
+    if (!q.tita && q.opts.some(o => !o.trim())) {
+      return alert(`Q${i+1} is MCQ but options are missing. Check your document format.`);
+    }
+  }
+
+  // Merge into main questions array
+  const validQs = parsedQuestions.filter(q => q.text.trim());
+  questions.push(...validQs);
+  renderQuestions();
+
+  // Switch back to manual tab to show results
+  switchInputTab('manual');
+
+  // Reset import section
+  parsedQuestions = [];
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('answerKeySection').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+
+  showStatus('pubStatus', `✅ ${validQs.length} questions imported successfully! Review them below.`, 'ok');
+}
+
+// ── PARSE UI HELPERS ──
+function showParseProgress(msg, pct = 30) {
+  document.getElementById('parseProgress').style.display = 'block';
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('parseProgressMsg').textContent = msg;
+  document.getElementById('parseBarFill').style.width = pct + '%';
+}
+
+function showParseSuccess(qs) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = '#052e16';
+  document.getElementById('parseResult').style.borderColor = 'rgba(52,211,153,.25)';
+  document.getElementById('parseResultTitle').textContent = '✅ ' + qs.length + ' questions detected!';
+  const tita = qs.filter(q => q.tita).length;
+  const mcq = qs.filter(q => !q.tita).length;
+  document.getElementById('parseResultMsg').textContent =
+    `${mcq} MCQ · ${tita} TITA · Now fill in the answer key below and click "Apply".`;
+}
+
+function showParseError(msg) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = 'rgba(248,113,113,.08)';
+  document.getElementById('parseResult').style.borderColor = 'rgba(248,113,113,.25)';
+  document.getElementById('parseResultTitle').style.color = '#f87171';
+  document.getElementById('parseResultTitle').textContent = '❌ Parse failed';
+  document.getElementById('parseResultMsg').textContent = msg;
+}
+}
+
+function setQType(id, isTita) {
+  const q = questions.find(q => q.id === id);
+  if (q) { q.tita = isTita; renderQuestions();
+
+// ── TAB SWITCH ──
+function switchInputTab(tab) {
+  document.getElementById('tab-manual').classList.toggle('on', tab === 'manual');
+  document.getElementById('tab-import').classList.toggle('on', tab === 'import');
+  document.getElementById('manual-section').classList.toggle('hide', tab !== 'manual');
+  document.getElementById('import-section').classList.toggle('show', tab === 'import');
+  document.getElementById('import-section').style.display = tab === 'import' ? 'block' : 'none';
+  document.getElementById('manual-section').style.display = tab === 'manual' ? 'block' : 'none';
+}
+
+// ── FILE UPLOAD ──
+let parsedQuestions = [];
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFileUpload(file);
+}
+
+async function handleFileUpload(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  showParseProgress('Reading file...');
+
+  try {
+    let text = '';
+    if (ext === 'pdf') {
+      text = await extractFromPDF(file);
+    } else if (ext === 'docx' || ext === 'doc') {
+      text = await extractFromDocx(file);
+    } else if (ext === 'txt') {
+      text = await file.text();
+    } else {
+      return showParseError('Unsupported file type. Please use PDF, DOCX or TXT.');
+    }
+
+    showParseProgress('Parsing questions...', 60);
+    await new Promise(r => setTimeout(r, 300));
+    parsedQuestions = parseQuestionText(text);
+    showParseProgress('Building answer key...', 90);
+    await new Promise(r => setTimeout(r, 200));
+    buildAnswerKeyUI(parsedQuestions);
+    showParseSuccess(parsedQuestions);
+  } catch(e) {
+    showParseError('Could not read file: ' + e.message);
+  }
+}
+
+// ── PDF EXTRACTION ──
+async function extractFromPDF(file) {
+  const pdfjsLib = window['pdfjs-dist/build/pdf'];
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    fullText += content.items.map(item => item.str).join(' ') + '\n';
+  }
+  return fullText;
+}
+
+// ── DOCX EXTRACTION ──
+async function extractFromDocx(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+
+// ── QUESTION PARSER ──
+function parseQuestionText(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const questions = [];
+  let current = null;
+  let optMap = { a: 0, b: 1, c: 2, d: 3 };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Detect question: starts with number + dot/bracket/closing paren
+    const qMatch = line.match(/^(\d+)[.)\]\s]\s*(.+)/);
+    if (qMatch) {
+      // Save previous
+      if (current) questions.push(current);
+
+      const qText = qMatch[2].trim();
+      // TITA detection: ends with underscores or has [TITA] or "integer" label
+      const isTita = /_{4,}/.test(qText) || /\[TITA\]/i.test(qText) || /integer type/i.test(qText);
+      const cleanText = qText.replace(/_{4,}/g, '').replace(/\[TITA\]/gi, '').replace(/integer type/gi, '').trim();
+
+      current = {
+        id: Date.now() + questions.length,
+        text: cleanText,
+        opts: ['', '', '', ''],
+        correct: 0,
+        explanation: '',
+        tita: isTita,
+        titaAnswer: '',
+        answerKey: null  // to be filled from answer key
+      };
+      continue;
+    }
+
+    if (!current) continue;
+
+    // Detect options: (a) text, a) text, a. text, A. text
+    const optMatch = line.match(/^[\(\[]?([a-dA-D])[.)\]\s]\s*(.+)/);
+    if (optMatch && !current.tita) {
+      const idx = optMap[optMatch[1].toLowerCase()];
+      if (idx !== undefined) {
+        current.opts[idx] = optMatch[2].trim();
+      }
+      continue;
+    }
+  }
+
+  if (current) questions.push(current);
+  return questions;
+}
+
+// ── ANSWER KEY UI ──
+function buildAnswerKeyUI(qs) {
+  const grid = document.getElementById('akGrid');
+  grid.innerHTML = '';
+
+  qs.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#07090f;border:1px solid rgba(120,150,255,.15);border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;';
+
+    if (q.tita) {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">Q${i+1} · TITA</div>
+        <input type="number" min="0" step="1" placeholder="Answer"
+          style="width:100%;background:#0d1120;border:1px solid rgba(52,211,153,.25);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;font-family:monospace;"
+          onchange="parsedQuestions[${i}].titaAnswer = this.value" />
+      `;
+    } else {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#6b7db3;font-weight:700;margin-bottom:4px;">Q${i+1} · MCQ</div>
+        <select style="width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.2);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;cursor:pointer;"
+          onchange="parsedQuestions[${i}].correct = parseInt(this.value)">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      `;
+    }
+
+    grid.appendChild(div);
+  });
+
+  document.getElementById('answerKeySection').classList.add('show');
+}
+
+// ── APPLY ANSWER KEY ──
+function applyAnswerKey() {
+  if (!parsedQuestions.length) return;
+
+  // Validate
+  for (let i = 0; i < parsedQuestions.length; i++) {
+    const q = parsedQuestions[i];
+    if (!q.text.trim()) continue;
+    if (q.tita && (q.titaAnswer === '' || q.titaAnswer === null || q.titaAnswer === undefined)) {
+      return alert(`Please enter the TITA answer for Q${i+1}`);
+    }
+    if (!q.tita && q.opts.some(o => !o.trim())) {
+      return alert(`Q${i+1} is MCQ but options are missing. Check your document format.`);
+    }
+  }
+
+  // Merge into main questions array
+  const validQs = parsedQuestions.filter(q => q.text.trim());
+  questions.push(...validQs);
+  renderQuestions();
+
+  // Switch back to manual tab to show results
+  switchInputTab('manual');
+
+  // Reset import section
+  parsedQuestions = [];
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('answerKeySection').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+
+  showStatus('pubStatus', `✅ ${validQs.length} questions imported successfully! Review them below.`, 'ok');
+}
+
+// ── PARSE UI HELPERS ──
+function showParseProgress(msg, pct = 30) {
+  document.getElementById('parseProgress').style.display = 'block';
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('parseProgressMsg').textContent = msg;
+  document.getElementById('parseBarFill').style.width = pct + '%';
+}
+
+function showParseSuccess(qs) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = '#052e16';
+  document.getElementById('parseResult').style.borderColor = 'rgba(52,211,153,.25)';
+  document.getElementById('parseResultTitle').textContent = '✅ ' + qs.length + ' questions detected!';
+  const tita = qs.filter(q => q.tita).length;
+  const mcq = qs.filter(q => !q.tita).length;
+  document.getElementById('parseResultMsg').textContent =
+    `${mcq} MCQ · ${tita} TITA · Now fill in the answer key below and click "Apply".`;
+}
+
+function showParseError(msg) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = 'rgba(248,113,113,.08)';
+  document.getElementById('parseResult').style.borderColor = 'rgba(248,113,113,.25)';
+  document.getElementById('parseResultTitle').style.color = '#f87171';
+  document.getElementById('parseResultTitle').textContent = '❌ Parse failed';
+  document.getElementById('parseResultMsg').textContent = msg;
+} }
 }
 
 function removeQuestion(id) {
   questions = questions.filter(q => q.id !== id);
   renderQuestions();
+
+// ── TAB SWITCH ──
+function switchInputTab(tab) {
+  document.getElementById('tab-manual').classList.toggle('on', tab === 'manual');
+  document.getElementById('tab-import').classList.toggle('on', tab === 'import');
+  document.getElementById('manual-section').classList.toggle('hide', tab !== 'manual');
+  document.getElementById('import-section').classList.toggle('show', tab === 'import');
+  document.getElementById('import-section').style.display = tab === 'import' ? 'block' : 'none';
+  document.getElementById('manual-section').style.display = tab === 'manual' ? 'block' : 'none';
+}
+
+// ── FILE UPLOAD ──
+let parsedQuestions = [];
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFileUpload(file);
+}
+
+async function handleFileUpload(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  showParseProgress('Reading file...');
+
+  try {
+    let text = '';
+    if (ext === 'pdf') {
+      text = await extractFromPDF(file);
+    } else if (ext === 'docx' || ext === 'doc') {
+      text = await extractFromDocx(file);
+    } else if (ext === 'txt') {
+      text = await file.text();
+    } else {
+      return showParseError('Unsupported file type. Please use PDF, DOCX or TXT.');
+    }
+
+    showParseProgress('Parsing questions...', 60);
+    await new Promise(r => setTimeout(r, 300));
+    parsedQuestions = parseQuestionText(text);
+    showParseProgress('Building answer key...', 90);
+    await new Promise(r => setTimeout(r, 200));
+    buildAnswerKeyUI(parsedQuestions);
+    showParseSuccess(parsedQuestions);
+  } catch(e) {
+    showParseError('Could not read file: ' + e.message);
+  }
+}
+
+// ── PDF EXTRACTION ──
+async function extractFromPDF(file) {
+  const pdfjsLib = window['pdfjs-dist/build/pdf'];
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    fullText += content.items.map(item => item.str).join(' ') + '\n';
+  }
+  return fullText;
+}
+
+// ── DOCX EXTRACTION ──
+async function extractFromDocx(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+
+// ── QUESTION PARSER ──
+function parseQuestionText(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const questions = [];
+  let current = null;
+  let optMap = { a: 0, b: 1, c: 2, d: 3 };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Detect question: starts with number + dot/bracket/closing paren
+    const qMatch = line.match(/^(\d+)[.)\]\s]\s*(.+)/);
+    if (qMatch) {
+      // Save previous
+      if (current) questions.push(current);
+
+      const qText = qMatch[2].trim();
+      // TITA detection: ends with underscores or has [TITA] or "integer" label
+      const isTita = /_{4,}/.test(qText) || /\[TITA\]/i.test(qText) || /integer type/i.test(qText);
+      const cleanText = qText.replace(/_{4,}/g, '').replace(/\[TITA\]/gi, '').replace(/integer type/gi, '').trim();
+
+      current = {
+        id: Date.now() + questions.length,
+        text: cleanText,
+        opts: ['', '', '', ''],
+        correct: 0,
+        explanation: '',
+        tita: isTita,
+        titaAnswer: '',
+        answerKey: null  // to be filled from answer key
+      };
+      continue;
+    }
+
+    if (!current) continue;
+
+    // Detect options: (a) text, a) text, a. text, A. text
+    const optMatch = line.match(/^[\(\[]?([a-dA-D])[.)\]\s]\s*(.+)/);
+    if (optMatch && !current.tita) {
+      const idx = optMap[optMatch[1].toLowerCase()];
+      if (idx !== undefined) {
+        current.opts[idx] = optMatch[2].trim();
+      }
+      continue;
+    }
+  }
+
+  if (current) questions.push(current);
+  return questions;
+}
+
+// ── ANSWER KEY UI ──
+function buildAnswerKeyUI(qs) {
+  const grid = document.getElementById('akGrid');
+  grid.innerHTML = '';
+
+  qs.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#07090f;border:1px solid rgba(120,150,255,.15);border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;';
+
+    if (q.tita) {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">Q${i+1} · TITA</div>
+        <input type="number" min="0" step="1" placeholder="Answer"
+          style="width:100%;background:#0d1120;border:1px solid rgba(52,211,153,.25);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;font-family:monospace;"
+          onchange="parsedQuestions[${i}].titaAnswer = this.value" />
+      `;
+    } else {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#6b7db3;font-weight:700;margin-bottom:4px;">Q${i+1} · MCQ</div>
+        <select style="width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.2);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;cursor:pointer;"
+          onchange="parsedQuestions[${i}].correct = parseInt(this.value)">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      `;
+    }
+
+    grid.appendChild(div);
+  });
+
+  document.getElementById('answerKeySection').classList.add('show');
+}
+
+// ── APPLY ANSWER KEY ──
+function applyAnswerKey() {
+  if (!parsedQuestions.length) return;
+
+  // Validate
+  for (let i = 0; i < parsedQuestions.length; i++) {
+    const q = parsedQuestions[i];
+    if (!q.text.trim()) continue;
+    if (q.tita && (q.titaAnswer === '' || q.titaAnswer === null || q.titaAnswer === undefined)) {
+      return alert(`Please enter the TITA answer for Q${i+1}`);
+    }
+    if (!q.tita && q.opts.some(o => !o.trim())) {
+      return alert(`Q${i+1} is MCQ but options are missing. Check your document format.`);
+    }
+  }
+
+  // Merge into main questions array
+  const validQs = parsedQuestions.filter(q => q.text.trim());
+  questions.push(...validQs);
+  renderQuestions();
+
+  // Switch back to manual tab to show results
+  switchInputTab('manual');
+
+  // Reset import section
+  parsedQuestions = [];
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('answerKeySection').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+
+  showStatus('pubStatus', `✅ ${validQs.length} questions imported successfully! Review them below.`, 'ok');
+}
+
+// ── PARSE UI HELPERS ──
+function showParseProgress(msg, pct = 30) {
+  document.getElementById('parseProgress').style.display = 'block';
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('parseProgressMsg').textContent = msg;
+  document.getElementById('parseBarFill').style.width = pct + '%';
+}
+
+function showParseSuccess(qs) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = '#052e16';
+  document.getElementById('parseResult').style.borderColor = 'rgba(52,211,153,.25)';
+  document.getElementById('parseResultTitle').textContent = '✅ ' + qs.length + ' questions detected!';
+  const tita = qs.filter(q => q.tita).length;
+  const mcq = qs.filter(q => !q.tita).length;
+  document.getElementById('parseResultMsg').textContent =
+    `${mcq} MCQ · ${tita} TITA · Now fill in the answer key below and click "Apply".`;
+}
+
+function showParseError(msg) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = 'rgba(248,113,113,.08)';
+  document.getElementById('parseResult').style.borderColor = 'rgba(248,113,113,.25)';
+  document.getElementById('parseResultTitle').style.color = '#f87171';
+  document.getElementById('parseResultTitle').textContent = '❌ Parse failed';
+  document.getElementById('parseResultMsg').textContent = msg;
+}
 }
 
 function updateQ(id, field, val) {
@@ -173,16 +935,26 @@ function renderQuestions() {
         <span class="q-num">Question ${i + 1}</span>
         <button class="btn-danger" onclick="removeQuestion(${q.id})">Remove</button>
       </div>
+      <div class="q-type-toggle">
+        <div class="type-btn ${!q.tita ? 'active' : ''}" onclick="setQType(${q.id}, false)">MCQ (Options)</div>
+        <div class="type-btn ${q.tita ? 'active' : ''}" onclick="setQType(${q.id}, true)">TITA (Type Answer)</div>
+      </div>
       <textarea class="q-textarea" placeholder="Type your question here..." onchange="updateQ(${q.id},'text',this.value)">${q.text}</textarea>
-      <div style="font-size:11px;color:#6b7db3;margin-bottom:6px;">Options — click the circle to mark the correct answer:</div>
-      <div class="opts-grid">
-        ${q.opts.map((o, oi) => `
-          <div class="opt-row">
-            <input type="radio" class="opt-radio" name="correct_${q.id}" ${q.correct === oi ? 'checked' : ''} onchange="updateQ(${q.id},'correct',${oi})">
-            <span class="opt-ltr">${'ABCD'[oi]}</span>
-            <input type="text" class="opt-inp" placeholder="Option ${'ABCD'[oi]}" value="${o}" onchange="updateOpt(${q.id},${oi},this.value)">
-          </div>
-        `).join('')}
+      <div class="mcq-section ${q.tita ? 'hide' : ''}">
+        <div style="font-size:11px;color:#6b7db3;margin-bottom:6px;">Options — click the circle to mark the correct answer:</div>
+        <div class="opts-grid">
+          ${q.opts.map((o, oi) => `
+            <div class="opt-row">
+              <input type="radio" class="opt-radio" name="correct_${q.id}" ${q.correct === oi ? 'checked' : ''} onchange="updateQ(${q.id},'correct',${oi})">
+              <span class="opt-ltr">${'ABCD'[oi]}</span>
+              <input type="text" class="opt-inp" placeholder="Option ${'ABCD'[oi]}" value="${o}" onchange="updateOpt(${q.id},${oi},this.value)">
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="tita-section ${q.tita ? 'show' : ''}">
+        <div class="tita-hint">Enter the correct answer (non-negative integer only, e.g. 54, 899)</div>
+        <input type="number" class="tita-answer-inp" min="0" step="1" placeholder="Correct answer e.g. 54" value="${q.titaAnswer || ''}" onchange="updateQ(${q.id},'titaAnswer',this.value)">
       </div>
       <div style="font-size:11px;color:#6b7db3;margin-bottom:4px;">Explanation (shown to student after test):</div>
       <textarea class="expl-inp" placeholder="Why is this answer correct? (optional)" onchange="updateQ(${q.id},'explanation',this.value)">${q.explanation}</textarea>
@@ -204,8 +976,17 @@ async function publishTest() {
 
   if (!title) return showStatus('pubStatus', 'Enter a test title.', 'err');
   if (!questions.length) return showStatus('pubStatus', 'Add at least one question.', 'err');
-  if (questions.some(q => !q.text.trim() || q.opts.some(o => !o.trim()))) {
-    return showStatus('pubStatus', 'Fill in all question texts and all 4 options.', 'err');
+  for (const q of questions) {
+    if (!q.text.trim()) return showStatus('pubStatus', 'Fill in all question texts.', 'err');
+    if (q.tita) {
+      if (q.titaAnswer === '' || q.titaAnswer === null || q.titaAnswer === undefined)
+        return showStatus('pubStatus', `TITA question "${q.text.substring(0,30)}..." needs a correct answer.`, 'err');
+      if (parseInt(q.titaAnswer) < 0)
+        return showStatus('pubStatus', 'TITA answers must be non-negative integers (0 or above).', 'err');
+    } else {
+      if (q.opts.some(o => !o.trim()))
+        return showStatus('pubStatus', `Fill in all 4 options for: "${q.text.substring(0,30)}..."`, 'err');
+    }
   }
 
   const btn = document.getElementById('pubBtn');
@@ -258,6 +1039,226 @@ function showStatus(id, msg, type) {
 }
 
 renderQuestions();
+
+// ── TAB SWITCH ──
+function switchInputTab(tab) {
+  document.getElementById('tab-manual').classList.toggle('on', tab === 'manual');
+  document.getElementById('tab-import').classList.toggle('on', tab === 'import');
+  document.getElementById('manual-section').classList.toggle('hide', tab !== 'manual');
+  document.getElementById('import-section').classList.toggle('show', tab === 'import');
+  document.getElementById('import-section').style.display = tab === 'import' ? 'block' : 'none';
+  document.getElementById('manual-section').style.display = tab === 'manual' ? 'block' : 'none';
+}
+
+// ── FILE UPLOAD ──
+let parsedQuestions = [];
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFileUpload(file);
+}
+
+async function handleFileUpload(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  showParseProgress('Reading file...');
+
+  try {
+    let text = '';
+    if (ext === 'pdf') {
+      text = await extractFromPDF(file);
+    } else if (ext === 'docx' || ext === 'doc') {
+      text = await extractFromDocx(file);
+    } else if (ext === 'txt') {
+      text = await file.text();
+    } else {
+      return showParseError('Unsupported file type. Please use PDF, DOCX or TXT.');
+    }
+
+    showParseProgress('Parsing questions...', 60);
+    await new Promise(r => setTimeout(r, 300));
+    parsedQuestions = parseQuestionText(text);
+    showParseProgress('Building answer key...', 90);
+    await new Promise(r => setTimeout(r, 200));
+    buildAnswerKeyUI(parsedQuestions);
+    showParseSuccess(parsedQuestions);
+  } catch(e) {
+    showParseError('Could not read file: ' + e.message);
+  }
+}
+
+// ── PDF EXTRACTION ──
+async function extractFromPDF(file) {
+  const pdfjsLib = window['pdfjs-dist/build/pdf'];
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    fullText += content.items.map(item => item.str).join(' ') + '\n';
+  }
+  return fullText;
+}
+
+// ── DOCX EXTRACTION ──
+async function extractFromDocx(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+
+// ── QUESTION PARSER ──
+function parseQuestionText(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(l => l.length > 0);
+  const questions = [];
+  let current = null;
+  let optMap = { a: 0, b: 1, c: 2, d: 3 };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Detect question: starts with number + dot/bracket/closing paren
+    const qMatch = line.match(/^(\d+)[.)\]\s]\s*(.+)/);
+    if (qMatch) {
+      // Save previous
+      if (current) questions.push(current);
+
+      const qText = qMatch[2].trim();
+      // TITA detection: ends with underscores or has [TITA] or "integer" label
+      const isTita = /_{4,}/.test(qText) || /\[TITA\]/i.test(qText) || /integer type/i.test(qText);
+      const cleanText = qText.replace(/_{4,}/g, '').replace(/\[TITA\]/gi, '').replace(/integer type/gi, '').trim();
+
+      current = {
+        id: Date.now() + questions.length,
+        text: cleanText,
+        opts: ['', '', '', ''],
+        correct: 0,
+        explanation: '',
+        tita: isTita,
+        titaAnswer: '',
+        answerKey: null  // to be filled from answer key
+      };
+      continue;
+    }
+
+    if (!current) continue;
+
+    // Detect options: (a) text, a) text, a. text, A. text
+    const optMatch = line.match(/^[\(\[]?([a-dA-D])[.)\]\s]\s*(.+)/);
+    if (optMatch && !current.tita) {
+      const idx = optMap[optMatch[1].toLowerCase()];
+      if (idx !== undefined) {
+        current.opts[idx] = optMatch[2].trim();
+      }
+      continue;
+    }
+  }
+
+  if (current) questions.push(current);
+  return questions;
+}
+
+// ── ANSWER KEY UI ──
+function buildAnswerKeyUI(qs) {
+  const grid = document.getElementById('akGrid');
+  grid.innerHTML = '';
+
+  qs.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:#07090f;border:1px solid rgba(120,150,255,.15);border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;';
+
+    if (q.tita) {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#34d399;font-weight:700;margin-bottom:4px;">Q${i+1} · TITA</div>
+        <input type="number" min="0" step="1" placeholder="Answer"
+          style="width:100%;background:#0d1120;border:1px solid rgba(52,211,153,.25);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;font-family:monospace;"
+          onchange="parsedQuestions[${i}].titaAnswer = this.value" />
+      `;
+    } else {
+      div.innerHTML = `
+        <div style="font-size:11px;color:#6b7db3;font-weight:700;margin-bottom:4px;">Q${i+1} · MCQ</div>
+        <select style="width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.2);color:#eef0fb;padding:7px;border-radius:6px;font-size:14px;font-weight:700;text-align:center;outline:none;cursor:pointer;"
+          onchange="parsedQuestions[${i}].correct = parseInt(this.value)">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      `;
+    }
+
+    grid.appendChild(div);
+  });
+
+  document.getElementById('answerKeySection').classList.add('show');
+}
+
+// ── APPLY ANSWER KEY ──
+function applyAnswerKey() {
+  if (!parsedQuestions.length) return;
+
+  // Validate
+  for (let i = 0; i < parsedQuestions.length; i++) {
+    const q = parsedQuestions[i];
+    if (!q.text.trim()) continue;
+    if (q.tita && (q.titaAnswer === '' || q.titaAnswer === null || q.titaAnswer === undefined)) {
+      return alert(`Please enter the TITA answer for Q${i+1}`);
+    }
+    if (!q.tita && q.opts.some(o => !o.trim())) {
+      return alert(`Q${i+1} is MCQ but options are missing. Check your document format.`);
+    }
+  }
+
+  // Merge into main questions array
+  const validQs = parsedQuestions.filter(q => q.text.trim());
+  questions.push(...validQs);
+  renderQuestions();
+
+  // Switch back to manual tab to show results
+  switchInputTab('manual');
+
+  // Reset import section
+  parsedQuestions = [];
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('answerKeySection').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+
+  showStatus('pubStatus', `✅ ${validQs.length} questions imported successfully! Review them below.`, 'ok');
+}
+
+// ── PARSE UI HELPERS ──
+function showParseProgress(msg, pct = 30) {
+  document.getElementById('parseProgress').style.display = 'block';
+  document.getElementById('parseResult').style.display = 'none';
+  document.getElementById('parseProgressMsg').textContent = msg;
+  document.getElementById('parseBarFill').style.width = pct + '%';
+}
+
+function showParseSuccess(qs) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = '#052e16';
+  document.getElementById('parseResult').style.borderColor = 'rgba(52,211,153,.25)';
+  document.getElementById('parseResultTitle').textContent = '✅ ' + qs.length + ' questions detected!';
+  const tita = qs.filter(q => q.tita).length;
+  const mcq = qs.filter(q => !q.tita).length;
+  document.getElementById('parseResultMsg').textContent =
+    `${mcq} MCQ · ${tita} TITA · Now fill in the answer key below and click "Apply".`;
+}
+
+function showParseError(msg) {
+  document.getElementById('parseProgress').style.display = 'none';
+  document.getElementById('parseResult').style.display = 'block';
+  document.getElementById('parseResult').style.background = 'rgba(248,113,113,.08)';
+  document.getElementById('parseResult').style.borderColor = 'rgba(248,113,113,.25)';
+  document.getElementById('parseResultTitle').style.color = '#f87171';
+  document.getElementById('parseResultTitle').textContent = '❌ Parse failed';
+  document.getElementById('parseResultMsg').textContent = msg;
+}
 </script>
 </body>
 </html>
