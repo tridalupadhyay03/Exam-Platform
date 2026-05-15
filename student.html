@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ExamPlatform — Student</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#07090f;color:#eef0fb;min-height:100vh;}
+
+/* ── page sections ── */
+#pg-loading,#pg-login,#pg-exam,#pg-results{display:none;}
+#pg-loading.show,#pg-login.show,#pg-exam.show,#pg-results.show{display:block;}
+
+/* ── LOADING ── */
+#pg-loading{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:1rem;}
+.spinner{width:44px;height:44px;border:4px solid rgba(91,127,255,.2);border-top-color:#5b7fff;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── SHARED ── */
+.wrap{max-width:680px;margin:0 auto;padding:1.2rem 1rem;}
+.card{background:#0d1120;border:1px solid rgba(120,150,255,.13);border-radius:14px;padding:1.4rem;margin-bottom:1rem;}
+.field{margin-bottom:.9rem;}
+.field label{display:block;font-size:12px;font-weight:700;color:#6b7db3;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.field input{width:100%;background:#07090f;border:1px solid rgba(120,150,255,.18);color:#eef0fb;padding:13px 14px;border-radius:8px;font-size:16px;font-family:inherit;outline:none;transition:border .15s;}
+.field input:focus{border-color:#5b7fff;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;border-radius:9px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border:none;width:100%;margin-top:.5rem;}
+.btn-blue{background:#5b7fff;color:#fff;}
+.btn-blue:active{background:#4a6ef0;}
+.btn-green{background:#34d399;color:#052e16;}
+.btn-green:active{background:#10b981;}
+.btn-outline{background:transparent;border:1px solid rgba(120,150,255,.25);color:#eef0fb;}
+.section-title{font-size:11px;font-weight:800;color:#5b7fff;text-transform:uppercase;letter-spacing:.08em;margin-bottom:1rem;}
+.err-box{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:#f87171;padding:12px 14px;border-radius:8px;font-size:14px;text-align:center;margin:1rem;}
+
+/* ── LOGIN ── */
+#pg-login{min-height:100vh;}
+.login-hero{text-align:center;padding:2.5rem 1.5rem 1.5rem;}
+.logo{font-size:1.6rem;font-weight:900;background:linear-gradient(135deg,#5b7fff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.test-title{font-size:1.2rem;font-weight:800;margin:.75rem 0 .3rem;}
+.test-meta{font-size:13px;color:#6b7db3;line-height:1.6;}
+
+/* ── EXAM ── */
+.exam-topbar{position:sticky;top:0;z-index:100;background:rgba(7,9,15,.97);backdrop-filter:blur(12px);border-bottom:1px solid rgba(120,150,255,.12);padding:.75rem 1rem;}
+.exam-topbar-inner{max-width:680px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;}
+.exam-title-top{font-size:13px;font-weight:700;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.student-info-top{font-size:11px;color:#6b7db3;margin-top:2px;}
+.timer-wrap{text-align:center;}
+.timer-label{font-size:9px;color:#6b7db3;text-transform:uppercase;letter-spacing:.08em;}
+.timer{font-family:'Courier New',monospace;font-size:24px;font-weight:800;letter-spacing:.05em;}
+.timer.warn{color:#fbbf24;}
+.timer.danger{color:#f87171;animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.progress-bar-wrap{height:3px;background:#0d1120;margin-top:.6rem;}
+.progress-bar{height:100%;background:linear-gradient(90deg,#5b7fff,#a78bfa);transition:width .4s;}
+.right-info{text-align:right;}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#0d1120;border:1px solid rgba(120,150,255,.15);color:#6b7db3;}
+.pill.warn{color:#fbbf24;border-color:rgba(251,191,36,.3);}
+
+.viol-bar{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:#fbbf24;padding:9px 14px;border-radius:8px;font-size:13px;margin-bottom:.85rem;display:none;line-height:1.5;}
+.viol-bar.show{display:block;}
+
+.q-card{background:#0d1120;border:1px solid rgba(120,150,255,.12);border-radius:14px;padding:1.3rem;margin-bottom:.85rem;transition:border-color .2s;}
+.q-card.done{border-color:rgba(52,211,153,.2);}
+.q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;}
+.q-num{font-size:11px;font-weight:800;color:#5b7fff;text-transform:uppercase;letter-spacing:.06em;}
+.q-timer-live{font-size:10px;color:#3a4a7a;font-family:'Courier New',monospace;}
+.q-text{font-size:15px;line-height:1.65;margin-bottom:1rem;color:#eef0fb;}
+.choice{display:flex;align-items:center;gap:10px;padding:13px 14px;border-radius:10px;border:1px solid rgba(120,150,255,.12);cursor:pointer;margin-bottom:7px;font-size:14px;min-height:50px;transition:all .15s;}
+.choice:active{background:rgba(91,127,255,.08);}
+.choice.picked{border-color:#5b7fff;background:rgba(91,127,255,.1);}
+.choice-letter{width:28px;height:28px;border-radius:6px;background:#131929;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6b7db3;flex-shrink:0;transition:all .15s;}
+.choice.picked .choice-letter{background:#5b7fff;color:#fff;}
+.score-info{font-size:11px;color:#3a4a7a;margin-top:.4rem;text-align:right;}
+
+.submit-section{padding:1rem 0 3rem;}
+
+/* ── VIOLATION MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:none;align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:#0d1120;border:1px solid rgba(248,113,113,.35);border-radius:18px;padding:2rem 1.5rem;max-width:360px;width:100%;text-align:center;}
+.modal-icon{font-size:48px;margin-bottom:.75rem;}
+.modal-box h3{color:#f87171;font-size:18px;margin-bottom:.5rem;}
+.modal-box p{font-size:14px;color:#6b7db3;line-height:1.6;margin-bottom:1rem;}
+.modal-count{display:inline-block;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#fbbf24;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;margin-bottom:1.25rem;font-family:'Courier New',monospace;}
+
+/* ── RESULTS ── */
+#pg-results{}
+.results-hero{text-align:center;padding:2rem 1rem 1rem;}
+.results-hero h1{font-size:1.4rem;font-weight:800;margin-bottom:.3rem;}
+.results-hero p{font-size:13px;color:#6b7db3;}
+.score-ring-wrap{position:relative;width:150px;height:150px;margin:1.25rem auto;}
+.score-ring-wrap svg{transform:rotate(-90deg);}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-pct{font-size:30px;font-weight:800;font-family:'Courier New',monospace;}
+.ring-verdict{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin-top:2px;}
+.verdict-pass{color:#34d399;}
+.verdict-fail{color:#f87171;}
+.kpi-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:1rem;}
+@media(min-width:480px){.kpi-row{grid-template-columns:repeat(4,1fr);}}
+.kpi{background:#0d1120;border:1px solid rgba(120,150,255,.12);border-radius:12px;padding:1rem;text-align:center;}
+.kpi-val{font-size:20px;font-weight:800;font-family:'Courier New',monospace;margin-bottom:3px;}
+.kpi-lbl{font-size:10px;color:#6b7db3;text-transform:uppercase;letter-spacing:.06em;}
+
+/* Time analysis */
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.bar-ql{font-size:11px;color:#6b7db3;width:30px;text-align:right;font-weight:700;flex-shrink:0;}
+.bar-track{flex:1;height:26px;background:#07090f;border-radius:6px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:8px;font-size:11px;font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap;min-width:3px;}
+.bar-correct{background:linear-gradient(90deg,#065f46,#34d399);}
+.bar-wrong{background:linear-gradient(90deg,#991b1b,#f87171);}
+.bar-time{background:linear-gradient(90deg,#5b7fff,#a78bfa);}
+.bar-slow{background:linear-gradient(90deg,#92400e,#fbbf24);}
+.bar-meta{font-size:11px;font-family:'Courier New',monospace;color:#6b7db3;width:42px;flex-shrink:0;}
+
+/* Review */
+.review-card{background:#0d1120;border:1px solid rgba(120,150,255,.12);border-radius:12px;padding:1.1rem;margin-bottom:.75rem;}
+.review-card.rc-ok{border-left:3px solid #34d399;}
+.review-card.rc-no{border-left:3px solid #f87171;}
+.review-card.rc-skip{border-left:3px solid #6b7db3;}
+.rc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:.65rem;}
+.rc-badge{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:3px 9px;border-radius:99px;flex-shrink:0;}
+.badge-ok{background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.25);}
+.badge-no{background:rgba(248,113,113,.1);color:#f87171;border:1px solid rgba(248,113,113,.25);}
+.badge-skip{background:rgba(107,125,179,.1);color:#6b7db3;border:1px solid rgba(107,125,179,.25);}
+.rc-qtext{font-size:14px;line-height:1.6;}
+.rc-opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:.65rem 0;}
+.rc-opt{padding:7px 10px;border-radius:7px;font-size:12px;border:1px solid rgba(120,150,255,.1);color:#6b7db3;}
+.rc-opt.opt-ok{background:rgba(52,211,153,.07);border-color:rgba(52,211,153,.28);color:#34d399;}
+.rc-opt.opt-bad{background:rgba(248,113,113,.07);border-color:rgba(248,113,113,.28);color:#f87171;}
+.rc-time{font-size:12px;color:#6b7db3;margin-top:.5rem;font-family:'Courier New',monospace;}
+.rc-expl{margin-top:.65rem;background:#07090f;border-radius:8px;padding:10px 12px;font-size:12px;color:#6b7db3;line-height:1.6;border-left:2px solid #5b7fff;}
+.rc-expl strong{color:#5b7fff;font-size:10px;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:3px;}
+.score-breakdown{background:#07090f;border-radius:8px;padding:10px 12px;margin-top:.65rem;font-size:12px;color:#6b7db3;}
+.score-breakdown span{font-weight:700;}
+
+.tabs{display:flex;gap:3px;background:#0d1120;border:1px solid rgba(120,150,255,.12);border-radius:10px;padding:4px;margin-bottom:1rem;overflow-x:auto;}
+.tab{flex:1;padding:8px 4px;border-radius:7px;font-size:12px;font-weight:700;text-align:center;cursor:pointer;color:#6b7db3;white-space:nowrap;}
+.tab.on{background:#5b7fff;color:#fff;}
+.tab-pane{display:none;}
+.tab-pane.on{display:block;}
+
+.saving-note{text-align:center;font-size:12px;color:#6b7db3;padding:1rem;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="pg-loading">
+  <div class="spinner"></div>
+  <p style="color:#6b7db3;font-size:14px;">Loading your test...</p>
+</div>
+
+<!-- ERROR -->
+<div id="pg-error" style="display:none;min-height:100vh;display:none;align-items:center;justify-content:center;padding:2rem;text-align:center;flex-direction:column;gap:1rem;">
+  <div style="font-size:48px;">😕</div>
+  <h2 id="errTitle">Test not found</h2>
+  <p id="errMsg" style="color:#6b7db3;font-size:14px;max-width:320px;line-height:1.6;"></p>
+</div>
+
+<!-- LOGIN -->
+<div id="pg-login">
+  <div class="login-hero">
+    <div class="logo">ExamPlatform</div>
+    <div class="test-title" id="loginTitle">Loading...</div>
+    <div class="test-meta" id="loginMeta"></div>
+  </div>
+  <div class="wrap" style="max-width:420px;">
+    <div class="card">
+      <div class="section-title">Student Details</div>
+      <div class="field"><label>Full Name</label><input id="sName" placeholder="Your full name" autocomplete="name" /></div>
+      <div class="field"><label>IMSPIN</label><input id="sIMSPIN" placeholder="Your IMSPIN" autocomplete="off" /></div>
+      <div class="field"><label>Batch Code</label><input id="sBatch" placeholder="e.g. MBA-A, BBA-2024" autocomplete="off" /></div>
+      <button class="btn btn-blue" onclick="startExam()">Start Test →</button>
+    </div>
+    <p style="text-align:center;font-size:12px;color:#3a4a7a;margin-top:1rem;line-height:1.6;">By starting, you agree to keep this tab open.<br>Switching windows or tabs will be recorded as a violation.</p>
+  </div>
+</div>
+
+<!-- EXAM -->
+<div id="pg-exam">
+  <div class="exam-topbar">
+    <div class="exam-topbar-inner">
+      <div>
+        <div class="exam-title-top" id="examTitleTop"></div>
+        <div class="student-info-top" id="studentInfoTop"></div>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer-label">Time Left</div>
+        <div class="timer" id="timerDisplay">--:--</div>
+      </div>
+      <div class="right-info">
+        <div class="pill" id="ansCount">0/0</div>
+        <div class="pill warn" id="violCount" style="display:none;margin-top:4px;"></div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="viol-bar" id="violBar"></div>
+    <div id="questionsWrap"></div>
+    <div class="submit-section">
+      <button class="btn btn-green" onclick="submitExam(false)">✓ Submit Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIOLATION MODAL -->
+<div class="modal-overlay" id="violModal">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <h3>Violation Detected</h3>
+    <p id="violModalMsg"></p>
+    <div class="modal-count" id="violModalCount"></div><br>
+    <button class="btn btn-blue" style="margin-top:.5rem;" onclick="closeModal()">Return to Test</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="pg-results">
+  <div class="results-hero">
+    <h1 id="resTestTitle"></h1>
+    <p id="resStudentLine"></p>
+    <div class="score-ring-wrap">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="60" fill="none" stroke="#0d1120" stroke-width="14"/>
+        <circle cx="75" cy="75" r="60" fill="none" stroke-width="14" stroke-linecap="round"
+          id="scoreArc" stroke-dasharray="376.99" stroke-dashoffset="376.99" style="transition:stroke-dashoffset 1.2s ease"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-pct" id="resPct">0%</div>
+        <div class="ring-verdict" id="resVerdict"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="kpi-row" id="resKpis"></div>
+
+    <div class="tabs">
+      <div class="tab on" onclick="switchTab('overview')">Overview</div>
+      <div class="tab" onclick="switchTab('time')">Time</div>
+      <div class="tab" onclick="switchTab('review')">Review</div>
+    </div>
+
+    <div id="tab-overview" class="tab-pane on"></div>
+    <div id="tab-time" class="tab-pane"></div>
+    <div id="tab-review" class="tab-pane"></div>
+
+    <div class="saving-note" id="savingNote">⏳ Saving your results...</div>
+  </div>
+</div>
+
+<script>
+// ═══ INIT ═══
+let API_URL = '', TEST_ID = '', testData = {};
+let student = {}, answers = {}, qStart = {}, qTimings = {};
+let timerSec = 0, timerInt = null, violations = 0, maxViol = 0;
+let examStart = 0, totalTime = 0;
+let isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 600;
+let onVis, onWinBlur;
+
+// Parse URL params
+const params = new URLSearchParams(window.location.search);
+API_URL = params.get('api') || 'https://script.google.com/macros/s/AKfycbzTCTGygcV544H3tUXrdyVIZp0u0reKIfhA-Uqi6Y7ewkKFqbVsvCipk_Hj1-WJ9f3LKA/exec';
+TEST_ID = params.get('testId') || '';
+
+window.addEventListener('DOMContentLoaded', loadTest);
+
+async function loadTest() {
+  show('pg-loading');
+  if (!API_URL || !TEST_ID) return showError('Invalid Link', 'This test link is missing required information. Please ask your teacher for the correct link.');
+
+  try {
+    const r = await fetch(`${API_URL}?action=getTest&testId=${TEST_ID}`);
+    const d = await r.json();
+    if (!d.ok) return showError('Test Not Found', d.error || 'This test does not exist. Check the link with your teacher.');
+    testData = d.test;
+    setupLogin();
+    show('pg-login');
+  } catch(e) {
+    showError('Connection Error', 'Could not load the test. Check your internet and try again.');
+  }
+}
+
+function setupLogin() {
+  document.getElementById('loginTitle').textContent = testData.title;
+  document.getElementById('loginMeta').textContent =
+    `${testData.questions.length} Questions · ${testData.dur} Minutes · +${testData.scoring.correct} Correct / −${testData.scoring.wrong} Wrong`;
+}
+
+// ═══ START EXAM ═══
+function startExam() {
+  const name = document.getElementById('sName').value.trim();
+  const imspin = document.getElementById('sIMSPIN').value.trim();
+  const batch = document.getElementById('sBatch').value.trim();
+  if (!name) return alert('Enter your full name.');
+  if (!imspin) return alert('Enter your IMSPIN.');
+  if (!batch) return alert('Enter your batch code.');
+
+  student = { name, imspin, batch };
+  maxViol = isPhone ? 6 : 3;
+  answers = {}; qStart = {}; qTimings = {};
+  violations = 0; timerSec = testData.dur * 60; examStart = Date.now();
+
+  document.getElementById('examTitleTop').textContent = testData.title;
+  document.getElementById('studentInfoTop').textContent = `${name} · ${imspin}`;
+  renderExamQuestions();
+  updateTimerUI();
+  show('pg-exam');
+  setupAntiCheat();
+  timerInt = setInterval(tick, 1000);
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen'); } catch(e) {}
+}
+
+// ═══ RENDER QUESTIONS ═══
+function renderExamQuestions() {
+  const qs = testData.questions;
+  const sc = testData.scoring;
+  document.getElementById('questionsWrap').innerHTML = qs.map((q, i) => `
+    <div class="q-card" id="qcard_${i}">
+      <div class="q-meta">
+        <span class="q-num">Q${i+1} of ${qs.length}</span>
+        <span class="q-timer-live" id="qt_${i}">⏱ 0s</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+      ${q.opts.map((o, oi) => `
+        <div class="choice" id="ch_${i}_${oi}" onclick="pickAnswer(${i},${oi})">
+          <div class="choice-letter">${'ABCD'[oi]}</div>
+          <span>${o}</span>
+        </div>
+      `).join('')}
+      <div class="score-info">+${sc.correct} correct · −${sc.wrong} wrong · ${sc.skip} unattempted</div>
+    </div>
+  `).join('');
+
+  // IntersectionObserver to start timing when question scrolls into view
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const i = parseInt(e.target.dataset.qi);
+        if (!(i in qStart)) qStart[i] = Date.now();
+      }
+    });
+  }, { threshold: 0.3 });
+
+  qs.forEach((_, i) => {
+    const el = document.getElementById(`qcard_${i}`);
+    if (el) { el.dataset.qi = i; io.observe(el); }
+  });
+  qStart[0] = Date.now();
+  updateProgress();
+}
+
+function pickAnswer(qi, oi) {
+  recordTime(qi);
+  qStart[qi] = Date.now();
+  answers[qi] = oi;
+  testData.questions[qi].opts.forEach((_, idx) => {
+    document.getElementById(`ch_${qi}_${idx}`)?.classList.toggle('picked', idx === oi);
+  });
+  document.getElementById(`qcard_${qi}`)?.classList.add('done');
+  updateProgress();
+}
+
+function recordTime(qi) {
+  if (qi in qStart) {
+    qTimings[qi] = (qTimings[qi] || 0) + Math.round((Date.now() - qStart[qi]) / 1000);
+  }
+}
+
+function updateProgress() {
+  const a = Object.keys(answers).length, t = testData.questions.length;
+  document.getElementById('ansCount').textContent = `${a}/${t}`;
+  document.getElementById('progressBar').style.width = (a / t * 100) + '%';
+  // Update live question timers
+  Object.keys(qStart).forEach(i => {
+    const el = document.getElementById(`qt_${i}`);
+    if (el) {
+      const live = (qTimings[i] || 0) + Math.round((Date.now() - qStart[i]) / 1000);
+      el.textContent = `⏱ ${fmtTime(live)}`;
+    }
+  });
+}
+
+// ═══ TIMER ═══
+function tick() {
+  timerSec--;
+  updateTimerUI();
+  updateProgress();
+  if (timerSec <= 0) { clearInterval(timerInt); submitExam(true); }
+}
+
+function updateTimerUI() {
+  const m = Math.floor(timerSec / 60), s = timerSec % 60;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.className = 'timer' + (timerSec <= 60 ? ' danger' : timerSec <= 300 ? ' warn' : '');
+}
+
+// ═══ ANTI-CHEAT ═══
+function setupAntiCheat() {
+  onVis = () => { if (document.hidden) triggerViolation(isPhone ? 'You left the browser or locked your screen.' : 'You switched tabs or minimized the window.'); };
+  document.addEventListener('visibilitychange', onVis);
+  if (!isPhone) {
+    onWinBlur = () => triggerViolation('Browser window lost focus — possible tab switch.');
+    window.addEventListener('blur', onWinBlur);
+  }
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['c','v','a','u'].includes(e.key.toLowerCase())) e.preventDefault();
+    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey)) e.preventDefault();
+  });
+}
+
+let lastViol = 0;
+function triggerViolation(reason) {
+  if (Date.now() - lastViol < 2500) return;
+  lastViol = Date.now();
+  violations++;
+  const banner = document.getElementById('violBar');
+  banner.textContent = `Violation ${violations}: ${reason}`;
+  banner.classList.add('show');
+  const vc = document.getElementById('violCount');
+  vc.style.display = ''; vc.textContent = `${violations} violation${violations > 1 ? 's' : ''}`;
+  document.getElementById('violModalMsg').textContent = reason;
+  document.getElementById('violModalCount').textContent = `Violations: ${violations} / ${maxViol}`;
+  document.getElementById('violModal').classList.add('show');
+  if (violations >= maxViol) {
+    document.getElementById('violModalMsg').textContent = 'Maximum violations reached. Test will auto-submit now.';
+    setTimeout(() => submitExam(true), 1800);
+  }
+}
+
+function closeModal() { document.getElementById('violModal').classList.remove('show'); }
+
+// ═══ SUBMIT ═══
+function submitExam(auto) {
+  clearInterval(timerInt);
+  document.removeEventListener('visibilitychange', onVis);
+  if (onWinBlur) window.removeEventListener('blur', onWinBlur);
+  testData.questions.forEach((_, i) => recordTime(i));
+  totalTime = Math.round((Date.now() - examStart) / 1000);
+  buildResults(auto);
+}
+
+// ═══ RESULTS ═══
+function buildResults(auto) {
+  show('pg-results');
+  const qs = testData.questions;
+  const sc = testData.scoring;
+  const n = qs.length;
+  let score = 0, maxScore = 0;
+
+  const review = qs.map((q, i) => {
+    const pick = answers[i];
+    const ok = pick === q.correct;
+    const skipped = pick === undefined;
+    maxScore += sc.correct;
+    if (ok) score += sc.correct;
+    else if (skipped) score += sc.skip;
+    else score -= sc.wrong;
+    return { ...q, pick, ok, skipped, timeSpent: qTimings[i] || 0, idx: i,
+      earned: ok ? sc.correct : skipped ? sc.skip : -sc.wrong };
+  });
+
+  const pct = Math.round(Math.max(0, score) / maxScore * 100);
+  const pass = pct >= testData.pass;
+  const correct = review.filter(r => r.ok).length;
+  const wrong = review.filter(r => !r.ok && !r.skipped).length;
+  const skipped = review.filter(r => r.skipped).length;
+  const maxT = Math.max(...review.map(r => r.timeSpent), 1);
+  const avg = Math.round(review.reduce((a,r) => a + r.timeSpent, 0) / n);
+
+  // Ring
+  document.getElementById('resTestTitle').textContent = testData.title;
+  document.getElementById('resStudentLine').textContent =
+    `${student.name} · ${student.imspin} · ${student.batch} · ${auto ? 'Auto-submitted' : 'Submitted'} · ${fmtTime(totalTime)}`;
+  document.getElementById('resPct').textContent = pct + '%';
+  const vd = document.getElementById('resVerdict');
+  vd.textContent = pass ? 'PASSED' : 'FAILED';
+  vd.className = 'ring-verdict ' + (pass ? 'verdict-pass' : 'verdict-fail');
+  document.getElementById('scoreArc').style.stroke = pass ? '#34d399' : '#f87171';
+  setTimeout(() => {
+    const c = 2 * Math.PI * 60;
+    document.getElementById('scoreArc').style.strokeDashoffset = c - (c * pct / 100);
+  }, 100);
+
+  // KPIs
+  document.getElementById('resKpis').innerHTML = [
+    { v: score.toFixed(1), l: 'Score', c: '#34d399' },
+    { v: `${correct}/${n}`, l: 'Correct', c: '#5b7fff' },
+    { v: wrong, l: 'Wrong', c: '#f87171' },
+    { v: violations, l: 'Violations', c: violations ? '#fbbf24' : '#34d399' },
+  ].map(k => `<div class="kpi"><div class="kpi-val" style="color:${k.c}">${k.v}</div><div class="kpi-lbl">${k.l}</div></div>`).join('');
+
+  // ── OVERVIEW TAB ──
+  document.getElementById('tab-overview').innerHTML = `
+    <div class="card">
+      <div class="section-title">Score Breakdown</div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);color:#6b7db3;">Correct (×+${sc.correct})</td><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);text-align:right;color:#34d399;font-weight:700;">+${(correct*sc.correct).toFixed(1)}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);color:#6b7db3;">Wrong (×−${sc.wrong})</td><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);text-align:right;color:#f87171;font-weight:700;">−${(wrong*sc.wrong).toFixed(1)}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);color:#6b7db3;">Skipped (×${sc.skip})</td><td style="padding:8px 0;border-bottom:1px solid rgba(120,150,255,.1);text-align:right;color:#6b7db3;font-weight:700;">${(skipped*sc.skip).toFixed(1)}</td></tr>
+        <tr><td style="padding:10px 0;font-weight:800;">Final Score</td><td style="padding:10px 0;text-align:right;font-weight:800;font-size:16px;color:#5b7fff;">${score.toFixed(1)} / ${maxScore}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="section-title">Per Question</div>
+      ${review.map((r, i) => `
+        <div class="bar-row">
+          <div class="bar-ql">Q${i+1}</div>
+          <div class="bar-track">
+            <div class="bar-fill ${r.ok ? 'bar-correct' : r.skipped ? '' : 'bar-wrong'}" style="width:${r.ok?100:r.skipped?30:55}%;background:${r.skipped?'#1a2236':''}">
+              ${r.ok ? '✓ Correct' : r.skipped ? 'Skipped' : '✗ Wrong'}
+            </div>
+          </div>
+          <div class="bar-meta" style="color:${r.ok?'#34d399':r.skipped?'#6b7db3':'#f87171'}">${r.earned > 0 ? '+' : ''}${r.earned.toFixed(1)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // ── TIME TAB ──
+  const sorted = [...review].sort((a,b) => b.timeSpent - a.timeSpent);
+  document.getElementById('tab-time').innerHTML = `
+    <div class="card">
+      <div class="section-title">Time per Question (ranked)</div>
+      ${sorted.map(r => {
+        const w = Math.round(r.timeSpent / maxT * 100);
+        const slow = r.timeSpent > avg * 1.6;
+        return `<div class="bar-row">
+          <div class="bar-ql">Q${r.idx+1}</div>
+          <div class="bar-track"><div class="bar-fill ${slow?'bar-slow':'bar-time'}" style="width:${w||2}%">${r.timeSpent>8?fmtTime(r.timeSpent):''}</div></div>
+          <div class="bar-meta">${fmtTime(r.timeSpent)}</div>
+        </div>`;
+      }).join('')}
+      <div style="margin-top:.75rem;font-size:11px;color:#3a4a7a;">Avg: ${fmtTime(avg)} · Amber = above avg · Total: ${fmtTime(totalTime)}</div>
+    </div>
+    <div class="card">
+      <div class="section-title">Stats</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <tr><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);color:#6b7db3;">Slowest question</td><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);text-align:right;color:#fbbf24;">Q${sorted[0].idx+1} · ${fmtTime(sorted[0].timeSpent)}</td></tr>
+        <tr><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);color:#6b7db3;">Fastest question</td><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);text-align:right;color:#34d399;">Q${sorted[sorted.length-1].idx+1} · ${fmtTime(sorted[sorted.length-1].timeSpent)}</td></tr>
+        <tr><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);color:#6b7db3;">Average per question</td><td style="padding:7px 0;border-bottom:1px solid rgba(120,150,255,.08);text-align:right;">${fmtTime(avg)}</td></tr>
+        <tr><td style="padding:7px 0;color:#6b7db3;">Total time taken</td><td style="padding:7px 0;text-align:right;">${fmtTime(totalTime)} of ${fmtTime(testData.dur*60)}</td></tr>
+      </table>
+    </div>
+  `;
+
+  // ── REVIEW TAB ──
+  document.getElementById('tab-review').innerHTML = review.map((r, i) => `
+    <div class="review-card ${r.ok?'rc-ok':r.skipped?'rc-skip':'rc-no'}">
+      <div class="rc-top">
+        <div>
+          <div style="font-size:11px;color:#6b7db3;margin-bottom:3px;">Question ${i+1}</div>
+          <div class="rc-qtext">${r.text}</div>
+        </div>
+        <div class="rc-badge ${r.ok?'badge-ok':r.skipped?'badge-skip':'badge-no'}">${r.ok?'✓ Correct':r.skipped?'Skipped':'✗ Wrong'}</div>
+      </div>
+      <div class="rc-opts">
+        ${r.opts.map((o, oi) => `
+          <div class="rc-opt ${oi===r.correct?'opt-ok':oi===r.pick&&!r.ok&&!r.skipped?'opt-bad':''}">
+            ${oi===r.correct?'✓ ':''}${oi===r.pick&&!r.ok&&!r.skipped?'✗ ':''}${'ABCD'[oi]}. ${o}
+          </div>`).join('')}
+      </div>
+      <div class="rc-time">⏱ Time spent: ${fmtTime(r.timeSpent)} · Marks: ${r.earned>0?'+':''}${r.earned.toFixed(1)}</div>
+      ${r.explanation ? `<div class="rc-expl"><strong>Correct Approach</strong>${r.explanation}</div>` : ''}
+    </div>
+  `).join('');
+
+  // ── SAVE TO SHEET ──
+  saveResult({ score, maxScore, pct, correct, wrong, skipped, violations, review });
+}
+
+async function saveResult(data) {
+  const note = document.getElementById('savingNote');
+  try {
+    const body = {
+      action: 'submitResult',
+      testId: TEST_ID,
+      testTitle: testData.title,
+      studentName: student.name,
+      imspin: student.imspin,
+      batchCode: student.batch,
+      score: data.score.toFixed(1),
+      maxScore: data.maxScore,
+      percentage: data.pct,
+      timeTaken: totalTime,
+      violations,
+      questionTimings: Object.fromEntries(data.review.map((r,i) => [`Q${i+1}`, r.timeSpent]))
+    };
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+    const d = await r.json();
+    if (d.ok) note.textContent = '✅ Results saved to your teacher\'s sheet.';
+    else note.textContent = '⚠️ Could not save results. Please screenshot this page.';
+  } catch(e) {
+    note.textContent = '⚠️ Could not save results. Please screenshot this page and send to your teacher.';
+  }
+}
+
+// ═══ UTILS ═══
+function show(id) {
+  ['pg-loading','pg-error','pg-login','pg-exam','pg-results'].forEach(p => {
+    const el = document.getElementById(p);
+    if (el) el.style.display = 'none';
+  });
+  const el = document.getElementById(id);
+  if (el) el.style.display = id === 'pg-error' ? 'flex' : 'block';
+  window.scrollTo(0, 0);
+}
+
+function showError(title, msg) {
+  document.getElementById('errTitle').textContent = title;
+  document.getElementById('errMsg').textContent = msg;
+  document.getElementById('pg-error').style.cssText = 'display:flex;min-height:100vh;align-items:center;justify-content:center;padding:2rem;text-align:center;flex-direction:column;gap:1rem;';
+}
+
+function fmtTime(s) {
+  if (!s || s < 1) return '0s';
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  return m + 'm ' + (s % 60) + 's';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['overview','time','review'];
+    t.classList.toggle('on', names[i] === name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('on'));
+  document.getElementById('tab-' + name).classList.add('on');
+}
+</script>
+</body>
+</html>

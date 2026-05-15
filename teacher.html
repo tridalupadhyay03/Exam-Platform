@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamPlatform — Teacher</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#07090f;color:#eef0fb;min-height:100vh;}
+.topbar{background:#0d1120;border-bottom:1px solid rgba(120,150,255,.15);padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,#5b7fff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.topbar .sub{font-size:12px;color:#6b7db3;}
+.wrap{max-width:720px;margin:0 auto;padding:1.5rem 1rem 4rem;}
+.card{background:#0d1120;border:1px solid rgba(120,150,255,.13);border-radius:14px;padding:1.4rem;margin-bottom:1.1rem;}
+.section-title{font-size:11px;font-weight:800;color:#5b7fff;text-transform:uppercase;letter-spacing:.08em;margin-bottom:1.1rem;}
+.field{margin-bottom:.9rem;}
+.field label{display:block;font-size:12px;font-weight:700;color:#6b7db3;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;background:#07090f;border:1px solid rgba(120,150,255,.18);color:#eef0fb;padding:11px 13px;border-radius:8px;font-size:15px;font-family:inherit;outline:none;transition:border .15s;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#5b7fff;}
+.field textarea{min-height:60px;resize:vertical;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:9px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:#5b7fff;color:#fff;width:100%;}
+.btn-primary:hover{background:#4a6ef0;}
+.btn-secondary{background:transparent;border:1px dashed rgba(120,150,255,.3);color:#6b7db3;width:100%;}
+.btn-secondary:hover{background:#0d1120;color:#eef0fb;}
+.btn-danger{background:none;border:1px solid rgba(248,113,113,.3);color:#f87171;padding:6px 12px;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer;}
+.hint{font-size:11px;color:#3a4a7a;margin-top:5px;line-height:1.5;}
+.q-block{background:#07090f;border:1px solid rgba(120,150,255,.12);border-radius:12px;padding:1.1rem;margin-bottom:.8rem;}
+.q-block-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem;}
+.q-num{font-size:12px;font-weight:800;color:#a78bfa;}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;}
+.opt-row{display:flex;align-items:center;gap:7px;}
+.opt-ltr{font-size:11px;font-weight:800;color:#6b7db3;width:14px;text-align:center;}
+.opt-inp{flex:1;background:#0d1120;border:1px solid rgba(120,150,255,.15);color:#eef0fb;padding:8px 10px;border-radius:7px;font-family:inherit;font-size:13px;outline:none;}
+.opt-inp:focus{border-color:#5b7fff;}
+.opt-radio{width:17px;height:17px;accent-color:#34d399;cursor:pointer;}
+.q-textarea{width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.15);color:#eef0fb;padding:10px 12px;border-radius:8px;font-family:inherit;font-size:14px;resize:vertical;min-height:56px;outline:none;margin-bottom:8px;}
+.q-textarea:focus{border-color:#5b7fff;}
+.expl-inp{width:100%;background:#0d1120;border:1px solid rgba(120,150,255,.1);color:#eef0fb;padding:8px 12px;border-radius:8px;font-family:inherit;font-size:12px;resize:vertical;min-height:40px;outline:none;}
+.expl-inp:focus{border-color:#5b7fff;}
+.success-box{background:#052e16;border:1px solid rgba(52,211,153,.3);border-radius:14px;padding:1.5rem;text-align:center;display:none;}
+.success-box h2{color:#34d399;font-size:1.1rem;margin-bottom:.5rem;}
+.link-box{background:#07090f;border:1px solid rgba(52,211,153,.2);border-radius:8px;padding:1rem;margin:1rem 0;font-family:monospace;font-size:13px;color:#34d399;word-break:break-all;cursor:pointer;text-align:left;}
+.link-box:hover{background:#0a0f0a;}
+.copy-hint{font-size:12px;color:#6b7db3;margin-top:.5rem;}
+.api-url-box{background:#0a0f1a;border:1px solid rgba(120,150,255,.2);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem;}
+.api-url-box label{font-size:11px;font-weight:800;color:#5b7fff;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px;}
+.api-url-box input{width:100%;background:transparent;border:none;color:#a78bfa;font-family:monospace;font-size:13px;outline:none;}
+.status{font-size:13px;padding:10px 14px;border-radius:8px;margin-bottom:1rem;display:none;}
+.status.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:#f87171;}
+.status.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:#34d399;}
+.loading{opacity:.6;pointer-events:none;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>ExamPlatform Pro</h1>
+    <div class="sub">Teacher — Create Test</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- API URL — pre-configured -->
+  <input type="hidden" id="apiUrl" value="https://script.google.com/macros/s/AKfycbzTCTGygcV544H3tUXrdyVIZp0u0reKIfhA-Uqi6Y7ewkKFqbVsvCipk_Hj1-WJ9f3LKA/exec" />
+  <div id="connStatus" class="status" style="display:none;"></div>
+
+  <!-- Exam Settings -->
+  <div class="card">
+    <div class="section-title">📋 Exam Settings</div>
+    <div class="field"><label>Test Title</label><input id="eTitle" placeholder="e.g. Mathematics — Unit 3 Test" /></div>
+    <div class="row2">
+      <div class="field"><label>Duration (minutes)</label><input id="eDur" type="number" value="30" min="1" /></div>
+      <div class="field"><label>Passing Score (%)</label><input id="ePass" type="number" value="60" min="1" max="100" /></div>
+    </div>
+  </div>
+
+  <!-- Scoring -->
+  <div class="card">
+    <div class="section-title">🎯 Scoring Pattern</div>
+    <div class="row3">
+      <div class="field"><label>Marks per Correct</label><input id="sCorrect" type="number" value="4" min="1" /></div>
+      <div class="field"><label>Marks deducted (Wrong)</label><input id="sWrong" type="number" value="1" min="0" step="0.25" /></div>
+      <div class="field"><label>Marks for Unattempted</label><input id="sSkip" type="number" value="0" step="0.25" /></div>
+    </div>
+    <div class="hint">Set "Marks deducted" to 0 for no negative marking. These apply to every question in this test.</div>
+  </div>
+
+  <!-- Questions -->
+  <div class="card">
+    <div class="section-title">❓ Questions</div>
+    <div id="qContainer"><p style="text-align:center;color:#3a4a7a;padding:1.5rem;font-size:14px;">No questions yet</p></div>
+    <button class="btn btn-secondary" style="margin-top:.5rem;" onclick="addQuestion()">+ Add Question</button>
+  </div>
+
+  <!-- Publish -->
+  <div class="status" id="pubStatus"></div>
+  <button class="btn btn-primary" id="pubBtn" onclick="publishTest()">🚀 Publish Test & Get Link</button>
+
+  <!-- Success -->
+  <div class="success-box" id="successBox">
+    <h2>✅ Test Published!</h2>
+    <p style="color:#6b7db3;font-size:13px;margin-bottom:.5rem;">Share this link with your students:</p>
+    <div class="link-box" id="shareLink" onclick="copyLink()"></div>
+    <div class="copy-hint">Tap the link to copy it · Share via WhatsApp, Google Classroom, etc.</div>
+    <p style="font-size:12px;color:#6b7db3;margin-top:1rem;">Results will appear in your Google Sheet automatically when students submit.</p>
+  </div>
+
+</div>
+
+<script>
+let questions = [];
+
+// API URL is pre-configured
+window.onload = () => {};
+
+function getApiUrl() {
+  const url = document.getElementById('apiUrl').value.trim();
+  if (url) localStorage.setItem('ep_api_url', url);
+  return url;
+}
+
+// ── Test connection ──
+async function testConnection() {
+  const url = getApiUrl();
+  if (!url) return showStatus('connStatus', 'Paste your Apps Script URL first.', 'err');
+  showStatus('connStatus', 'Testing...', 'ok');
+  try {
+    const r = await fetch(url + '?action=ping');
+    const d = await r.json();
+    if (d.ok) showStatus('connStatus', '✅ Connected successfully!', 'ok');
+    else showStatus('connStatus', '❌ Connected but got error: ' + JSON.stringify(d), 'err');
+  } catch(e) {
+    showStatus('connStatus', '❌ Could not connect. Check your URL and make sure the script is deployed as "Anyone".', 'err');
+  }
+}
+
+// ── Questions ──
+function addQuestion() {
+  const id = Date.now();
+  questions.push({ id, text: '', opts: ['','','',''], correct: 0, explanation: '' });
+  renderQuestions();
+}
+
+function removeQuestion(id) {
+  questions = questions.filter(q => q.id !== id);
+  renderQuestions();
+}
+
+function updateQ(id, field, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) q[field] = field === 'correct' ? parseInt(val) : val;
+}
+
+function updateOpt(id, i, val) {
+  const q = questions.find(q => q.id === id);
+  if (q) q.opts[i] = val;
+}
+
+function renderQuestions() {
+  const c = document.getElementById('qContainer');
+  if (!questions.length) {
+    c.innerHTML = '<p style="text-align:center;color:#3a4a7a;padding:1.5rem;font-size:14px;">No questions yet</p>';
+    return;
+  }
+  c.innerHTML = questions.map((q, i) => `
+    <div class="q-block">
+      <div class="q-block-top">
+        <span class="q-num">Question ${i + 1}</span>
+        <button class="btn-danger" onclick="removeQuestion(${q.id})">Remove</button>
+      </div>
+      <textarea class="q-textarea" placeholder="Type your question here..." onchange="updateQ(${q.id},'text',this.value)">${q.text}</textarea>
+      <div style="font-size:11px;color:#6b7db3;margin-bottom:6px;">Options — click the circle to mark the correct answer:</div>
+      <div class="opts-grid">
+        ${q.opts.map((o, oi) => `
+          <div class="opt-row">
+            <input type="radio" class="opt-radio" name="correct_${q.id}" ${q.correct === oi ? 'checked' : ''} onchange="updateQ(${q.id},'correct',${oi})">
+            <span class="opt-ltr">${'ABCD'[oi]}</span>
+            <input type="text" class="opt-inp" placeholder="Option ${'ABCD'[oi]}" value="${o}" onchange="updateOpt(${q.id},${oi},this.value)">
+          </div>
+        `).join('')}
+      </div>
+      <div style="font-size:11px;color:#6b7db3;margin-bottom:4px;">Explanation (shown to student after test):</div>
+      <textarea class="expl-inp" placeholder="Why is this answer correct? (optional)" onchange="updateQ(${q.id},'explanation',this.value)">${q.explanation}</textarea>
+    </div>
+  `).join('');
+}
+
+// ── Publish ──
+async function publishTest() {
+  const url = getApiUrl();
+  if (!url) return showStatus('pubStatus', 'Paste your Apps Script URL first (in the Backend URL section above).', 'err');
+
+  const title = document.getElementById('eTitle').value.trim();
+  const dur = parseInt(document.getElementById('eDur').value) || 30;
+  const pass = parseInt(document.getElementById('ePass').value) || 60;
+  const correct = parseFloat(document.getElementById('sCorrect').value) || 4;
+  const wrong = parseFloat(document.getElementById('sWrong').value) || 1;
+  const skip = parseFloat(document.getElementById('sSkip').value) || 0;
+
+  if (!title) return showStatus('pubStatus', 'Enter a test title.', 'err');
+  if (!questions.length) return showStatus('pubStatus', 'Add at least one question.', 'err');
+  if (questions.some(q => !q.text.trim() || q.opts.some(o => !o.trim()))) {
+    return showStatus('pubStatus', 'Fill in all question texts and all 4 options.', 'err');
+  }
+
+  const btn = document.getElementById('pubBtn');
+  btn.textContent = '⏳ Publishing...';
+  btn.classList.add('loading');
+  showStatus('pubStatus', '', '');
+
+  const test = { title, dur, pass, scoring: { correct, wrong, skip }, questions };
+
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'createTest', test })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      // Build student link — same URL but with testId param
+      const studentUrl = `${url}?action=student&testId=${d.testId}`;
+      // Actually we use the student.html file hosted separately
+      // Store testId in link using a hosted student page
+      const studentBase = window.location.origin + window.location.pathname.replace('teacher.html','student.html');
+      const link = `${studentBase}?testId=${d.testId}`;
+      document.getElementById('shareLink').textContent = link;
+      document.getElementById('successBox').style.display = 'block';
+      document.getElementById('successBox').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      showStatus('pubStatus', '❌ Error: ' + (d.error || 'Unknown error'), 'err');
+    }
+  } catch(e) {
+    showStatus('pubStatus', '❌ Network error. Check your URL and internet connection.', 'err');
+  }
+
+  btn.textContent = '🚀 Publish Test & Get Link';
+  btn.classList.remove('loading');
+}
+
+function copyLink() {
+  const text = document.getElementById('shareLink').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    document.querySelector('.copy-hint').textContent = '✅ Copied to clipboard!';
+    setTimeout(() => document.querySelector('.copy-hint').textContent = 'Tap the link to copy it · Share via WhatsApp, Google Classroom, etc.', 2000);
+  });
+}
+
+function showStatus(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + type;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+renderQuestions();
+</script>
+</body>
+</html>
